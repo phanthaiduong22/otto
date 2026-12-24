@@ -335,6 +335,8 @@ func TestMath_pow(t *testing.T) {
 		test, _ := test()
 
 		test(`Math.pow(0, NaN)`, naN)
+		test(`Math.pow(1, NaN)`, naN)
+		test(`Math.pow(1)`, naN)
 		test(`Math.pow(0, 0)`, 1)
 		test(`Math.pow(NaN, 0)`, 1)
 		test(`Math.pow(0, -0)`, 1)
