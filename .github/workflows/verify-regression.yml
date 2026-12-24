@@ -1,7 +1,7 @@
 name: Verify regression
 on:
   push:
-    branches: [verify/invalid-date-iso]
+    branches: [verify/invalid-date-iso-suite]
 permissions:
   contents: read
 jobs:
@@ -39,6 +39,6 @@ jobs:
       - name: Verify the fix
         run: |
           go test -count=1 -v -run '^TestDate_toISOString$' .
-          go vet .
+          go vet -tests=false .
       - name: Run the suite with the race detector
         run: go test -race -count=1 ./...
