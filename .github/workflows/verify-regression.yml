@@ -1,0 +1,44 @@
+name: Verify regression
+on:
+  push:
+    branches: [verify/invalid-date-iso]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
+        with:
+          ref: ad7cd2cd0fdc25b8ba290b6fa9b0c4806717497d
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-go@4dc6199c7b1a012772edbd06daecab0f50c9053c
+        with:
+          go-version: 1.23.x
+          cache: false
+      - name: Check revision and formatting
+        run: |
+          go version
+          git log -1 --format='%H %an <%ae> %cn <%ce>'
+          test "$(git rev-parse HEAD)" = "ad7cd2cd0fdc25b8ba290b6fa9b0c4806717497d"
+          test "$(git rev-parse HEAD^)" = "1c0d1baa6fc24214f8399c0d8907189d1fd76afa"
+          test -z "$(gofmt -l builtin_date.go date_test.go)"
+      - name: Reproduce on the original code with the new test
+        run: |
+          git restore --source=HEAD^ -- builtin_date.go
+          if go test -count=1 -v -run '^TestDate_toISOString$' . > "$RUNNER_TEMP/before.log" 2>&1; then
+            cat "$RUNNER_TEMP/before.log"
+            exit 1
+          fi
+          cat "$RUNNER_TEMP/before.log"
+          grep -F -- '--- FAIL: TestDate_toISOString' "$RUNNER_TEMP/before.log"
+          git restore -- builtin_date.go
+          git diff --exit-code
+      - name: Verify the fix
+        run: |
+          go test -count=1 -v -run '^TestDate_toISOString$' .
+          go vet .
+      - name: Run the suite with the race detector
+        run: go test -race -count=1 ./...
